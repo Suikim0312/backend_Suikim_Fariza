@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum LocationType {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
+
+enum ChallengeStatus {
+  UPCOMING
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum ChallengeType {
+  HACKATHON
+  OPPORTUNITY
+  CONTEST
+  OLYMPIAD
+  INTERNSHIP
+}
+
+model User {
+  id           String      @id @default(uuid())
+  fullName     String
+  email        String      @unique
+  passwordHash String
+  role         Role        @default(USER)
+  challenges   Challenge[] @relation("CreatedChallenges")
+  favorites    Favorite[]
+  comments     Comment[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Category {
+  id         String      @id @default(uuid())
+  name       String      @unique
+  slug       String      @unique
+  challenges Challenge[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Challenge {
+  id                   String          @id @default(uuid())
+  title                String
+  slug                 String          @unique
+  description          String
+  organizer            String
+  type                 ChallengeType   @default(HACKATHON)
+  locationType         LocationType
+  country              String?
+  city                 String?
+  startDate            DateTime
+  endDate              DateTime
+  registrationDeadline DateTime?
+  prize                String?
+  officialUrl          String
+  imageUrl             String?
+  status               ChallengeStatus @default(UPCOMING)
+  featured             Boolean         @default(false)
+  categoryId           String
+  createdById          String
+  category             Category        @relation(fields: [categoryId], references: [id])
+  createdBy            User            @relation("CreatedChallenges", fields: [createdById], references: [id])
+  favorites            Favorite[]
+  comments             Comment[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+}
+
+model Favorite {
+  id          String    @id @default(uuid())
+  userId      String
+  challengeId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, challengeId])
+}
+
+model Comment {
+  id          String    @id @default(uuid())
+  content     String
+  userId      String
+  challengeId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
